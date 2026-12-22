@@ -9,7 +9,7 @@
    Optional:
      logo: a picture link. Without one, the name is shown in large letters
      dark: true puts a white logo on a dark background */
-var TV_VERSION = 7;
+var TV_VERSION = 8;
 
 var TV_LISTS = [
   {
@@ -101,9 +101,6 @@ var TV_LISTS = [
       { name: "BTN TV", note: "Rwanda",
         logo: "https://i.imgur.com/WmaP8zP.png",
         live: "https://tv.btnrwanda.com:3973/live/btnv2live.m3u8" },
-      { name: "Buja TV", note: "Burundi",
-        logo: "https://i.imgur.com/uUTyqNO.png",
-        live: "https://cfatunwadigital.streamguys1.com/brilatv/brilatv/playlist.m3u8" },
       { name: "PPP TV", note: "Music, Kenya",
         logo: "https://i.imgur.com/m0Qdisc.png",
         live: "https://video.pppfan.com/hls/master.m3u8" },
@@ -158,10 +155,7 @@ var TV_LISTS = [
         logo: "https://i.imgur.com/FP1aUPw.jpg",
         live: "https://viewmedia7219.bozztv.com/wmedia/viewmedia100/web_011/Stream/playlist.m3u8" },
       { name: "Nigbati TV", note: "Nigeria",
-        live: "https://viewmedia7219.bozztv.com/wmedia/viewmedia100/web_023/Stream/playlist.m3u8" },
-      { name: "TV Academica", note: "Mozambique",
-        logo: "https://i.imgur.com/YmxGoPW.png",
-        live: "https://stream-hls.castr-cdn.com/696393a1681ed8469d37aba8/live_9fb9b070eeea11f088034b4b9dd1fd84/index.m3u8" }
+        live: "https://viewmedia7219.bozztv.com/wmedia/viewmedia100/web_023/Stream/playlist.m3u8" }
     ]
   },
   {
@@ -179,9 +173,6 @@ var TV_LISTS = [
       { name: "Sen Jeunes TV", note: "Senegal",
         logo: "https://i.imgur.com/MeCSPsI.jpg",
         live: "https://stream.sen-gt.com/senjeunestv/myStream/playlist.m3u8" },
-      { name: "GMS TV", note: "Senegal",
-        logo: "https://i.imgur.com/Ue02CIH.png",
-        live: "https://acasmedia6.acangroup.org/gmstv/gmstv_output/playlist.m3u8" },
       { name: "Ivoire Channel", note: "Ivory Coast",
         logo: "https://i.imgur.com/gKbNqQv.png",
         live: "https://video1.getstreamhosting.com:1936/8244/8244/playlist.m3u8" },
@@ -191,9 +182,6 @@ var TV_LISTS = [
       { name: "NW Info 2", note: "Togo",
         logo: "https://i.imgur.com/0W4GqFD.png",
         live: "https://hls.newworldtv.com/nw-info-2/video/live.m3u8" },
-      { name: "TVC Benin", note: "Benin",
-        logo: "https://i.imgur.com/oUnEYl5.png",
-        live: "https://live.tvcbenin.com/direct/729c37a1d3319ee21991227b1f84c687.sdp/playlist.m3u8" },
       { name: "Eden TV", note: "Benin", dark: true,
         logo: "https://i.imgur.com/4ClnG0x.png",
         live: "https://rtmp.edentv.bj/hls/stream.m3u8" },
@@ -203,9 +191,6 @@ var TV_LISTS = [
       { name: "Daabaaru TV", note: "Benin",
         logo: "https://i.imgur.com/G4niWUp.png",
         live: "https://tv.daabaaru.bj/hls/live.m3u8" },
-      { name: "Icone TV", note: "Benin",
-        logo: "https://i.imgur.com/Aws11wj.jpeg",
-        live: "https://lecteur.iconetv.bj/hls/stream.m3u8" },
       { name: "Filinfo TV", note: "Burkina Faso",
         logo: "https://i.imgur.com/KG93Tvn.png",
         live: "https://d3t1ss6x7vm1uz.cloudfront.net/hls/master.m3u8" },
@@ -329,9 +314,6 @@ var TV_LISTS = [
       { name: "ZNS TV", note: "Bahamas",
         logo: "https://i.imgur.com/h6nC8fe.png",
         live: "https://zns-edge1.streamcomedia.cloud/znstv13/zns1080p_stream/playlist.m3u8" },
-      { name: "Bizz TV", note: "Trinidad",
-        logo: "https://i.imgur.com/UxHaJNR.png",
-        live: "https://stream.bizzmedia.biz/bizz_tv/index.m3u8" },
       { name: "Pointe TV", note: "Antigua",
         logo: "https://i.ibb.co/7tyD2kr/IMG-20240421-154850.jpg",
         live: "https://tv.pointville.ag/hls/mystream.m3u8" },
@@ -532,9 +514,6 @@ var TV_LISTS = [
       { name: "CGTN Spanish", note: "Spanish",
         logo: "https://i.imgur.com/Poz3xfi.png",
         live: "https://espanol-liveali.cgtn.com/hls/LSveOGBaBw41Ea7ukkVAUdKQ220802LSTexu6xAuFH8VZNBLE1ZNEa220802cd/playlist.m3u8" },
-      { name: "TV BUAP", note: "Mexico, Spanish", dark: true,
-        logo: "https://i.imgur.com/hHrIn0r.png",
-        live: "https://tvenvivo.buap.mx/livestream/stream/index.m3u8" },
       { name: "CGTN French", note: "French",
         logo: "https://i.imgur.com/BwhledK.png",
         live: "https://francais-liveali.cgtn.com/hls/LSvev95OuFZtKLc6CeKEFYXj220802LSTeV6PO0Ut9r71Uq3k5goCA220802cd/playlist.m3u8" },
