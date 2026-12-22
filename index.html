@@ -13,29 +13,30 @@ html, body { margin: 0; padding: 0; background: #0e1b15; color: #f3f1e7; font-fa
 #top h1 { float: left; margin: 0; font-size: 34px; line-height: 44px; }
 #clock { float: right; font-size: 34px; line-height: 44px; font-weight: bold; }
 #day { float: right; font-size: 24px; line-height: 46px; margin-right: 22px; color: #b9c6bb; }
-h2 { margin: 0 0 8px 0; font-size: 26px; line-height: 34px; }
-.row { overflow: hidden; margin: 0 -8px 16px -8px; }
+h2 { margin: 0 0 2px 0; font-size: 24px; line-height: 30px; }
+.row { overflow: hidden; margin: 0 -8px 6px -8px; }
 .cell { float: left; width: 20%; }
-.tile { display: block; position: relative; height: 200px; margin: 8px; border-radius: 10px; color: #ffffff; text-decoration: none; outline: none; overflow: hidden; }
+.tile { display: block; position: relative; height: 132px; margin: 8px; border-radius: 10px; color: #ffffff; text-decoration: none; outline: none; overflow: hidden; }
+.films .tile { background: #2b4a7a; }
 .movies .tile { background: #6d2f3c; }
 .football .tile { background: #1f6343; }
-.name { position: absolute; left: 18px; right: 14px; top: 18px; font-size: 32px; line-height: 37px; font-weight: bold; }
-.note { position: absolute; left: 18px; right: 14px; bottom: 16px; font-size: 22px; line-height: 26px; }
+.name { position: absolute; left: 18px; right: 14px; top: 12px; font-size: 27px; line-height: 32px; font-weight: bold; }
+.note { position: absolute; left: 18px; right: 14px; bottom: 10px; font-size: 20px; line-height: 24px; }
 .row .on { background: #ffd23f; color: #14140f; box-shadow: 0 0 0 6px #ffffff; }
 #foot { font-size: 20px; line-height: 28px; color: #b9c6bb; }
 #msg { display: none; font-size: 30px; line-height: 42px; padding: 60px 0; }
 #msg a { display: inline-block; margin-top: 20px; padding: 14px 34px; background: #ffd23f; color: #14140f; font-weight: bold; text-decoration: none; border-radius: 10px; }
 @media (max-width: 1000px) {
-  .tile { height: 150px; }
-  .name { font-size: 24px; line-height: 28px; }
-  .note { font-size: 18px; line-height: 22px; }
+  .tile { height: 116px; }
+  .name { font-size: 21px; line-height: 25px; }
+  .note { font-size: 17px; line-height: 21px; }
 }
 @media (max-width: 700px) { .cell { width: 50%; } }
 @media (min-width: 1800px) {
-  .tile { height: 300px; }
-  .name { font-size: 46px; line-height: 54px; }
-  .note, #foot { font-size: 30px; line-height: 38px; }
-  h2 { font-size: 38px; line-height: 50px; }
+  .tile { height: 184px; }
+  .name { font-size: 37px; line-height: 44px; }
+  .note, #foot { font-size: 27px; line-height: 34px; }
+  h2 { font-size: 34px; line-height: 42px; }
   #top h1, #clock { font-size: 48px; line-height: 60px; }
   #day { font-size: 34px; line-height: 64px; }
 }
@@ -49,7 +50,7 @@ h2 { margin: 0 0 8px 0; font-size: 26px; line-height: 34px; }
   <div id="foot"></div>
 </div>
 <script>
-var PAGE_VERSION = 1; /* keep equal to TV_VERSION in services.js */
+var PAGE_VERSION = 2; /* keep equal to TV_VERSION in services.js */
 var tiles = [], current = 0, shownVersion = 0;
 
 function el(id) { return document.getElementById(id); }
@@ -101,7 +102,7 @@ function draw() {
     line = document.createElement("div"); line.className = "row " + row.kind; box.appendChild(line);
     for (t = 0; t < row.tiles.length; t++) {
       cell = document.createElement("div"); cell.className = "cell";
-      a = document.createElement("a"); a.className = "tile"; a.href = row.tiles[t].url;
+      a = document.createElement("a"); a.className = "tile"; a.href = row.tiles[t].film ? "play.html?f=" + row.tiles[t].id : row.tiles[t].url;
       n = document.createElement("span"); n.className = "name"; n.appendChild(document.createTextNode(row.tiles[t].name));
       m = document.createElement("span"); m.className = "note"; m.appendChild(document.createTextNode(row.tiles[t].note));
       a.appendChild(n); a.appendChild(m); cell.appendChild(a); line.appendChild(cell);

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TV Player</title>
+<style>
+html, body { margin: 0; padding: 0; height: 100%; background: #000000; color: #f3f1e7; font-family: Arial, Helvetica, sans-serif; overflow: hidden; }
+#box { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #000000; }
+video { width: 100%; height: 100%; }
+#bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 4% 20px 4%; background: #0e1b15; }
+#info { font-size: 26px; line-height: 36px; margin-bottom: 10px; }
+#bar a { display: inline-block; margin-right: 14px; padding: 12px 26px; background: #2b4a7a; color: #ffffff; font-size: 26px; font-weight: bold; text-decoration: none; border-radius: 10px; outline: none; }
+#bar a.on { background: #ffd23f; color: #14140f; box-shadow: 0 0 0 5px #ffffff; }
+</style>
+</head>
+<body>
+<div id="box">
+  <video id="v" preload="auto"></video>
+  <div id="bar">
+    <div id="info">Loading</div>
+    <a href="#" id="pp">Pause</a><a href="#" id="rw">Back 30 s</a><a href="#" id="ff">Forward 30 s</a><a href="#" id="fs">Full screen</a><a href="index.html" id="hm">Home</a>
+  </div>
+</div>
+<script>
+var v = document.getElementById("v"), box = document.getElementById("box"), bar = document.getElementById("bar"), info = document.getElementById("info");
+var ids = ["pp", "rw", "ff", "fs", "hm"], btn = [], at = 0, film = null, hideAt = 0, failed = false, saved = 0, i;
+
+function two(n) { return n < 10 ? "0" + n : "" + n; }
+function time(s) { s = Math.floor(s || 0); return Math.floor(s / 3600) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60); }
+function say(t) { info.innerHTML = ""; info.appendChild(document.createTextNode(t)); }
+function keep(t) { try { window.localStorage.setItem("tv-at-" + film.id, String(Math.floor(t))); } catch (e) {} }
+function kept() { try { return parseInt(window.localStorage.getItem("tv-at-" + film.id), 10) || 0; } catch (e) { return 0; } }
+function show() { bar.style.display = "block"; hideAt = new Date().getTime() + 5000; }
+function pick(n) { at = (n + btn.length) % btn.length; for (var j = 0; j < btn.length; j++) { btn[j].className = j === at ? "on" : ""; } }
+function status() {
+  if (failed || !film) { return; }
+  var s = film.name + "   " + time(v.currentTime) + " / " + time(v.duration);
+  if (v.readyState < 3 && !v.paused) { s += "   Loading, this can take 20 seconds"; }
+  say(s);
+  btn[0].innerHTML = v.paused ? "Play" : "Pause";
+}
+function start() { var p = v.play(); if (p && p["catch"]) { p["catch"](function () { status(); show(); }); } }
+function fail(why) { failed = true; show(); say("This film will not play here. " + why); }
+function jump(n) { if (v.duration) { v.currentTime = Math.max(0, Math.min(v.duration - 5, v.currentTime + n)); } }
+function full() {
+  var d = document, isFull = d.fullscreenElement || d.webkitFullscreenElement;
+  var f = isFull ? (d.exitFullscreen || d.webkitExitFullscreen) : (box.requestFullscreen || box.webkitRequestFullscreen);
+  if (f) { f.call(isFull ? d : box); }
+}
+function press(n) {
+  if (n === 4) { location.href = "index.html"; return; }
+  if (failed) { return; }
+  if (n === 0) { if (v.paused) { start(); } else { v.pause(); } }
+  if (n === 1) { jump(-30); }
+  if (n === 2) { jump(30); }
+  if (n === 3) { full(); }
+  status();
+}
+
+for (i = 0; i < ids.length; i++) {
+  btn.push(document.getElementById(ids[i]));
+  (function (n) {
+    btn[n].onmouseover = function () { pick(n); };
+    btn[n].onclick = function (e) { pick(n); press(n); show(); if (e && e.preventDefault) { e.preventDefault(); } return false; };
+  })(i);
+}
+pick(0); show();
+
+document.onmousemove = show;
+v.onclick = function () { if (bar.style.display === "none") { show(); } else { press(0); show(); } };
+document.onkeydown = function (e) {
+  e = e || window.event;
+  var k = e.keyCode, hidden = bar.style.display === "none";
+  if (k !== 13 && (k < 37 || k > 40)) { return true; }
+  show();
+  if (!hidden) {
+    if (k === 37) { pick(at - 1); }
+    if (k === 39) { pick(at + 1); }
+    if (k === 13) { press(at); }
+  }
+  if (e.preventDefault) { e.preventDefault(); }
+  return false;
+};
+
+v.onloadedmetadata = function () { var t = kept(); if (t > 60 && t < v.duration - 120) { v.currentTime = t; } status(); };
+v.onpause = function () { show(); status(); };
+v.onended = function () { keep(0); location.href = "index.html"; };
+v.onerror = function () {
+  var c = v.error ? v.error.code : 0;
+  fail(c === 2 ? "The connection dropped." : c === 3 ? "The TV could not decode it." : "The TV could not open the file. (Code " + c + ")");
+};
+setInterval(function () {
+  status();
+  if (film && !failed && !v.paused && Math.abs(v.currentTime - saved) > 10) { saved = v.currentTime; keep(saved); }
+  if (!failed && !v.paused && v.readyState > 2 && new Date().getTime() > hideAt) { bar.style.display = "none"; }
+}, 1000);
+
+var s = document.createElement("script");
+s.src = "services.js?t=" + new Date().getTime();
+s.onload = function () {
+  var id = location.search.replace(/^\?f=/, ""), r, t;
+  for (r = 0; r < TV_ROWS.length; r++) {
+    for (t = 0; t < TV_ROWS[r].tiles.length; t++) { if (TV_ROWS[r].tiles[t].film && TV_ROWS[r].tiles[t].id === id) { film = TV_ROWS[r].tiles[t]; } }
+  }
+  if (!film) { fail("It is no longer on the menu."); return; }
+  v.src = film.film; start();
+};
+s.onerror = function () { fail("Check the Wi-Fi."); };
+document.body.appendChild(s);
+</script>
+</body>
+</html>
