@@ -9,7 +9,7 @@
    Optional:
      logo: a picture link. Without one, the name is shown in large letters
      dark: true puts a white logo on a dark background */
-var TV_VERSION = 8;
+var TV_VERSION = 9;
 
 var TV_LISTS = [
   {

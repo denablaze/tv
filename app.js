@@ -1,5 +1,5 @@
 /* The screens: channel rows, side menu, player and playback test. Channels live in services.js. */
-var PAGE_VERSION = 7; /* keep equal to TV_VERSION in services.js */
+var PAGE_VERSION = 9; /* keep equal to TV_VERSION in services.js */
 var PREVIEW_AFTER = 1300, PREVIEW_FOR = 30000; /* milliseconds */
 var CARD = 15.7, ROW = 13.8, WIDE = 89.2; /* rem: card step, row step, visible width */
 
@@ -69,6 +69,7 @@ function button(e, act) {
 function step(n) {
   var found = (open ? el("drawer") : screenName === "play" ? el("bar") : el("lab")).getElementsByTagName("a"), i, at = -1;
   for (i = 0; i < found.length; i++) { if (found[i] === focus) { at = i; } }
+  while (found[at + n] && found[at + n].style.display === "none") { n += n > 0 ? 1 : -1; }
   mark(found[Math.max(0, Math.min(found.length - 1, at + n))]);
 }
 
@@ -196,13 +197,15 @@ function picture(parent, item) {
    Only one at a time, at the lowest quality, and it stops by itself to save data.
    The old one is hidden at once but closed a moment later, so that moving stays smooth. */
 function previewsOn() { return Player.read("tv-previews") !== "0"; }
-function stopPreview() {
+function stopPreview(atOnce) {
   var p = preview, b = previewBox;
   preview = previewBox = null;
   el("tag").style.opacity = 0;
   if (!p) { return; }
   b.style.visibility = "hidden";
-  setTimeout(function () { p.stop(); if (b.parentNode) { b.parentNode.removeChild(b); } }, screenName === "menu" ? 300 : 0);
+  freedAt = now();
+  function close() { p.stop(); if (b.parentNode) { b.parentNode.removeChild(b); } }
+  if (atOnce || screenName !== "menu") { close(); } else { setTimeout(close, 300); }
 }
 function startPreview() {
   var item = previewed = describe.item, way = Player.read("tv-way"), mine, box;
@@ -222,7 +225,10 @@ function checkPreview() {
 function previewLabel() { text("goprev", "Previews: " + (previewsOn() ? "on" : "off")); }
 
 /* ---- Player ---- */
-function closePlayer() { if (session) { session.stop(); session = null; } video = null; }
+/* A TV has few video decoders, often one. If the old video still holds it, the next one has
+   sound but no picture, so the old one is closed first and the next one waits a moment. */
+var freedAt = 0, wayUsed = "";
+function closePlayer() { if (session) { session.stop(); session = null; freedAt = now(); } video = null; }
 function showBar() { barUp = true; flag(el("bar"), "down", false); hideAt = now() + 5000; }
 function busy(want) { el("spin").style.display = want ? "block" : "none"; }
 function recent(item) {
@@ -230,9 +236,9 @@ function recent(item) {
   for (i = 0; i < old.length && names.length < 8; i++) { if (old[i] && old[i] !== item.name) { names.push(old[i]); } }
   Player.store("tv-recent", names.join("|"));
 }
-function playItem(n, c) {
+function playItem(n, c, after) {
   var item = rows[n].items[c];
-  stopPreview(); closePlayer();
+  stopPreview(true); closePlayer();
   playing = item; playRow = n; playCol = c; failedNow = false; savedAt = 0;
   enter("play"); busy(true);
   text("info", (item.live ? item.number + "  " : "") + item.name);
@@ -240,26 +246,28 @@ function playItem(n, c) {
   text("b1", item.live ? "Previous channel" : "Back 30 s");
   text("b2", item.live ? "Next channel" : "Forward 30 s");
   el("line").style.display = item.film ? "block" : "none"; el("done").style.width = 0;
-  mark(el(item.live ? "b2" : "b0")); showBar();
+  el("b4").style.display = item.live ? "" : "none";
+  mark(el(after ? "b4" : item.live ? "b2" : "b0")); showBar();
   session = Player.open(el("hold"), item, function (t) { text("say", t); showBar(); }, function (a) {
-    video = a.video; busy(false); recent(item);
+    video = a.video; wayUsed = a.way; busy(false); recent(item);
     if (item.film) {
       var t = parseInt(Player.read("tv-at-" + item.name), 10) || 0;
       if (t > 60 && t < video.duration - 120) { video.currentTime = t; }
       video.onended = function () { Player.store("tv-at-" + item.name, "0"); leave(); };
     }
     a.lost = function (why) { video = null; failedNow = true; text("say", "The channel stopped. Press OK on Next channel, or try it again later. (" + why + ")"); showBar(); };
-    text("say", item.live ? "Live. Up and down change the channel." : ""); showBar();
+    text("say", !item.live ? "" : after ? "Now using the " + Player.label[a.way] + ", " + video.videoWidth + " x " + video.videoHeight + ". Still no picture? Press the button again." : "Live. Up and down change the channel."); showBar();
   }, function (why) {
-    failedNow = true; busy(false);
+    failedNow = true; busy(false); wayUsed = "";
     text("say", "This will not play right now. It may be off air or blocked here. (" + why + ")");
     showBar();
-  });
+  }, after, now() - freedAt < 700 ? 700 : 0);
 }
 function hop(n) { var L = rows[playRow].items; playItem(playRow, (playCol + n + L.length) % L.length); }
 function pressBar(n) {
   if (!barUp) { showBar(); return; }
   if (n === 3) { leave(); return; }
+  if (n === 4) { playItem(playRow, playCol, wayUsed || "low"); return; }
   if (playing.live && n) { hop(n === 1 ? -1 : 1); return; }
   if (!video) { return; }
   if (n === 0) { if (video.paused) { video.play(); } else { video.pause(); } text("b0", video.paused ? "Play" : "Pause"); }
@@ -277,7 +285,7 @@ function facts() {
 }
 function runTest() {
   stopTest();
-  var run = testRun, table = el("results"), good = "", jobs = [], i = 0, live = ["Al Jazeera", "Real Madrid TV"], ways = ["hls", "own", "hls2"], a, b, it;
+  var run = testRun, table = el("results"), good = "", jobs = [], i = 0, live = ["Al Jazeera", "Real Madrid TV"], ways = ["hls", "own", "low"], a, b, it;
   it = find("His Girl Friday"); if (it) { jobs.push([it, "file"]); }
   for (a = 0; a < live.length; a++) { it = find(live[a]); for (b = 0; it && b < ways.length; b++) { jobs.push([it, ways[b]]); } }
   table.innerHTML = ""; facts();
@@ -373,7 +381,7 @@ button(el("goprev"), function () { Player.store("tv-previews", previewsOn() ? "0
 button(el("gotest"), function () { enter("test"); runTest(); });
 button(el("t0"), runTest);
 button(el("t1"), leave);
-(function () { for (var i = 0; i < 4; i++) { (function (n) { button(el("b" + n), function () { pressBar(n); }); })(i); } })();
+(function () { for (var i = 0; i < 5; i++) { (function (n) { button(el("b" + n), function () { pressBar(n); }); })(i); } })();
 
 function tick() {
   var d = new Date();
