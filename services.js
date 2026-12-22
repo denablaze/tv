@@ -9,7 +9,7 @@
    Optional:
      logo: a picture link. Without one, the name is shown in large letters
      dark: true puts a white logo on a dark background */
-var TV_VERSION = 5;
+var TV_VERSION = 6;
 
 var TV_LISTS = [
   {
@@ -42,9 +42,6 @@ var TV_LISTS = [
       { name: "Sport Total FM", note: "Romania",
         logo: "https://sptfm.ro/wp-content/uploads/2021/05/logo-sport-total-fm-01.png",
         live: "https://livesptfm.com/SPTFM/Live/playlist.m3u8" },
-      { name: "ACI Sport", note: "Motor racing, Italy",
-        logo: "https://i.imgur.com/U8cHMOt.png",
-        live: "https://webstream.multistream.it/memfs/e2cb3629-c1a2-495b-b43a-9eb386f04ed8.m3u8" },
       { name: "MNB Sport", note: "Mongolia",
         logo: "https://i.imgur.com/z854PC3.png",
         live: "https://live.mnb.mn/hls/mnb_sport.stream.m3u8" }
@@ -250,18 +247,12 @@ var TV_LISTS = [
       { name: "China Travel", note: "Travel", dark: true,
         logo: "https://i.imgur.com/vSgY3CD.png",
         live: "https://fastlive.cctvplus.com/out/v1/ca6f9297b7314a63959435028af287fc/index.m3u8" },
-      { name: "Peer TV", note: "Mountains, Italy",
-        logo: "https://www.peer.biz/peertv-iptv/peer-tv-south-tyrol.png",
-        live: "https://iptv.peer.biz/live/peertv-en.m3u8" },
       { name: "Palm Beaches TV", note: "Travel, USA",
         logo: "https://i.imgur.com/kBol4Pf.png",
         live: "https://live.feed.thepalmbeaches.tv/index.m3u8" },
       { name: "Classic Arts", note: "Music and dance",
         logo: "https://i.imgur.com/QzMRKWy.png",
         live: "https://classicarts.akamaized.net/hls/live/1024257/CAS/master.m3u8" },
-      { name: "UCTV", note: "University, USA",
-        logo: "https://i.imgur.com/ehMz9T5.png",
-        live: "https://59e8e1c60a2b2.streamlock.net/509/509.stream/playlist.m3u8" },
       { name: "The Nest", note: "Home and crime, USA",
         logo: "https://iili.io/JGqD21e.png",
         live: "https://fast-channels.sinclairstoryline.com/THENEST/index.m3u8" },
