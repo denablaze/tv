@@ -26,6 +26,7 @@ video { width: 100%; height: 100%; }
 <script>
 var v = document.getElementById("v"), box = document.getElementById("box"), bar = document.getElementById("bar"), info = document.getElementById("info");
 var ids = ["pp", "rw", "ff", "fs", "hm"], btn = [], at = 0, film = null, hideAt = 0, failed = false, saved = 0, i;
+var live = false, row = null, place = 0, hls = null, tried = [], moved = 0, lastAt = 0;
 
 function two(n) { return n < 10 ? "0" + n : "" + n; }
 function time(s) { s = Math.floor(s || 0); return Math.floor(s / 3600) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60); }
@@ -36,13 +37,43 @@ function show() { bar.style.display = "block"; hideAt = new Date().getTime() + 5
 function pick(n) { at = (n + btn.length) % btn.length; for (var j = 0; j < btn.length; j++) { btn[j].className = j === at ? "on" : ""; } }
 function status() {
   if (failed || !film) { return; }
-  var s = film.name + "   " + time(v.currentTime) + " / " + time(v.duration);
+  var s = film.name + "   " + (live ? "LIVE" : time(v.currentTime) + " / " + time(v.duration));
   if (v.readyState < 3 && !v.paused) { s += "   Loading, this can take 20 seconds"; }
   say(s);
   btn[0].innerHTML = v.paused ? "Play" : "Pause";
 }
 function start() { var p = v.play(); if (p && p["catch"]) { p["catch"](function () { status(); show(); }); } }
-function fail(why) { failed = true; show(); say("This film will not play here. " + why); }
+function fail(why) { failed = true; show(); say((live ? "This channel" : "This film") + " will not play right now. " + why); }
+
+/* Live channels: try the hls.js player first, then the TV's own player. */
+function engine(name) {
+  tried.push(name); moved = new Date().getTime(); lastAt = 0;
+  if (hls) { hls.destroy(); hls = null; }
+  if (name === "own") { v.src = film.live; start(); return; }
+  hls = new Hls({ maxBufferLength: 20, maxMaxBufferLength: 40, backBufferLength: 10 });
+  hls.on(Hls.Events.MANIFEST_PARSED, function () {
+    var j, cap = -1;
+    for (j = 0; j < hls.levels.length; j++) { if (hls.levels[j].height && hls.levels[j].height <= 720) { cap = j; } }
+    if (cap >= 0) { hls.autoLevelCapping = cap; }
+    start();
+  });
+  hls.on(Hls.Events.ERROR, function (e, d) { if (d.fatal) { next(d.details); } });
+  hls.loadSource(film.live); hls.attachMedia(v);
+}
+function next(why) {
+  if (failed) { return; }
+  if (tried.length === 1 && tried[0] === "hls" && v.canPlayType("application/vnd.apple.mpegurl")) { engine("own"); return; }
+  if (hls) { hls.destroy(); hls = null; }
+  fail("It may be off air or blocked here. Try the next channel. (" + tried.join("+") + " " + why + ")");
+}
+function startLive() {
+  var j = document.createElement("script");
+  j.src = "hls.min.js";
+  j.onload = function () { engine(window.Hls && Hls.isSupported() ? "hls" : "own"); };
+  j.onerror = function () { engine("own"); };
+  document.body.appendChild(j);
+}
+function channel(n) { location.replace("play.html?f=" + row[(place + n + row.length) % row.length].id); }
 function jump(n) { if (v.duration) { v.currentTime = Math.max(0, Math.min(v.duration - 5, v.currentTime + n)); } }
 function full() {
   var d = document, isFull = d.fullscreenElement || d.webkitFullscreenElement;
@@ -51,6 +82,7 @@ function full() {
 }
 function press(n) {
   if (n === 4) { location.href = "index.html"; return; }
+  if (live && (n === 1 || n === 2)) { channel(n === 1 ? -1 : 1); return; }
   if (failed) { return; }
   if (n === 0) { if (v.paused) { start(); } else { v.pause(); } }
   if (n === 1) { jump(-30); }
@@ -84,16 +116,21 @@ document.onkeydown = function (e) {
   return false;
 };
 
-v.onloadedmetadata = function () { var t = kept(); if (t > 60 && t < v.duration - 120) { v.currentTime = t; } status(); };
+v.onloadedmetadata = function () { var t = kept(); if (!live && t > 60 && t < v.duration - 120) { v.currentTime = t; } status(); };
 v.onpause = function () { show(); status(); };
-v.onended = function () { keep(0); location.href = "index.html"; };
+v.onended = function () { if (live) { next("ended"); return; } keep(0); location.href = "index.html"; };
 v.onerror = function () {
   var c = v.error ? v.error.code : 0;
+  if (live) { if (!hls) { next("code " + c); } return; }
   fail(c === 2 ? "The connection dropped." : c === 3 ? "The TV could not decode it." : "The TV could not open the file. (Code " + c + ")");
 };
 setInterval(function () {
   status();
-  if (film && !failed && !v.paused && Math.abs(v.currentTime - saved) > 10) { saved = v.currentTime; keep(saved); }
+  if (live && !failed && tried.length) {
+    if (v.currentTime !== lastAt || (v.paused && v.readyState > 1)) { lastAt = v.currentTime; moved = new Date().getTime(); }
+    if (new Date().getTime() - moved > 30000) { next("no picture"); }
+  }
+  if (film && !live && !failed && !v.paused && Math.abs(v.currentTime - saved) > 10) { saved = v.currentTime; keep(saved); }
   if (!failed && !v.paused && v.readyState > 2 && new Date().getTime() > hideAt) { bar.style.display = "none"; }
 }, 1000);
 
@@ -102,9 +139,11 @@ s.src = "services.js?t=" + new Date().getTime();
 s.onload = function () {
   var id = location.search.replace(/^\?f=/, ""), r, t;
   for (r = 0; r < TV_ROWS.length; r++) {
-    for (t = 0; t < TV_ROWS[r].tiles.length; t++) { if (TV_ROWS[r].tiles[t].film && TV_ROWS[r].tiles[t].id === id) { film = TV_ROWS[r].tiles[t]; } }
+    for (t = 0; t < TV_ROWS[r].tiles.length; t++) { if (TV_ROWS[r].tiles[t].id === id) { film = TV_ROWS[r].tiles[t]; row = TV_ROWS[r].tiles; place = t; } }
   }
   if (!film) { fail("It is no longer on the menu."); return; }
+  live = !!film.live;
+  if (live) { btn[1].innerHTML = "Previous channel"; btn[2].innerHTML = "Next channel"; startLive(); return; }
   v.src = film.film; start();
 };
 s.onerror = function () { fail("Check the Wi-Fi."); };

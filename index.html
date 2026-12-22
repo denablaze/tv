@@ -17,6 +17,7 @@ h2 { margin: 0 0 2px 0; font-size: 24px; line-height: 30px; }
 .row { overflow: hidden; margin: 0 -8px 6px -8px; }
 .cell { float: left; width: 20%; }
 .tile { display: block; position: relative; height: 132px; margin: 8px; border-radius: 10px; color: #ffffff; text-decoration: none; outline: none; overflow: hidden; }
+.news .tile { background: #6a4a1c; }
 .films .tile { background: #2b4a7a; }
 .movies .tile { background: #6d2f3c; }
 .football .tile { background: #1f6343; }
@@ -50,7 +51,7 @@ h2 { margin: 0 0 2px 0; font-size: 24px; line-height: 30px; }
   <div id="foot"></div>
 </div>
 <script>
-var PAGE_VERSION = 2; /* keep equal to TV_VERSION in services.js */
+var PAGE_VERSION = 3; /* keep equal to TV_VERSION in services.js */
 var tiles = [], current = 0, shownVersion = 0;
 
 function el(id) { return document.getElementById(id); }
@@ -102,7 +103,7 @@ function draw() {
     line = document.createElement("div"); line.className = "row " + row.kind; box.appendChild(line);
     for (t = 0; t < row.tiles.length; t++) {
       cell = document.createElement("div"); cell.className = "cell";
-      a = document.createElement("a"); a.className = "tile"; a.href = row.tiles[t].film ? "play.html?f=" + row.tiles[t].id : row.tiles[t].url;
+      a = document.createElement("a"); a.className = "tile"; a.href = row.tiles[t].film || row.tiles[t].live ? "play.html?f=" + row.tiles[t].id : row.tiles[t].url;
       n = document.createElement("span"); n.className = "name"; n.appendChild(document.createTextNode(row.tiles[t].name));
       m = document.createElement("span"); m.className = "note"; m.appendChild(document.createTextNode(row.tiles[t].note));
       a.appendChild(n); a.appendChild(m); cell.appendChild(a); line.appendChild(cell);
