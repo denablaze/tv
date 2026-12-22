@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TV check</title>
+<style>
+html, body { margin: 0; background: #0e1b15; color: #f3f1e7; font-family: Arial, Helvetica, sans-serif; }
+#page { padding: 24px 4%; }
+h1 { margin: 0 0 6px 0; font-size: 32px; }
+p { margin: 0 0 14px 0; font-size: 22px; line-height: 30px; }
+table { width: 100%; border-collapse: collapse; }
+td { padding: 7px 10px 7px 0; font-size: 22px; line-height: 28px; border-top: 1px solid #365044; vertical-align: top; }
+td.k { width: 300px; color: #b9c6bb; }
+#ua { font-size: 18px; line-height: 24px; word-break: break-all; }
+a { display: inline-block; margin-top: 16px; padding: 12px 30px; background: #ffd23f; color: #14140f; font-size: 24px; font-weight: bold; text-decoration: none; border-radius: 10px; }
+a:focus { outline: 5px solid #ffffff; }
+</style>
+</head>
+<body>
+<div id="page">
+<h1>TV check</h1>
+<p>Press each arrow once, then take a photo of this screen. Press OK to go back. Nothing here is sent anywhere.</p>
+<table id="t"></table>
+<a id="home" href="index.html">Back to home</a>
+</div>
+<script>
+var keys = [];
+function add(k, v, id) {
+  var tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
+  a.className = "k"; a.appendChild(document.createTextNode(k)); b.appendChild(document.createTextNode(v));
+  if (id) { b.id = id; }
+  tr.appendChild(a); tr.appendChild(b); document.getElementById("t").appendChild(tr);
+}
+function set(id, v) { document.getElementById(id).innerHTML = v; }
+var v = document.createElement("video");
+function can(type) { try { return v.canPlayType && v.canPlayType(type) ? "yes" : "no"; } catch (e) { return "no"; } }
+add("Page size", window.innerWidth + " x " + window.innerHeight + " (screen " + screen.width + " x " + screen.height + ")");
+add("Normal video (MP4)", can('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'));
+add("Live video (HLS)", can("application/vnd.apple.mpegurl") + " built in, " + (window.MediaSource || window.WebKitMediaSource ? "yes" : "no") + " through a player");
+add("Paid services (DRM)", "checking", "drm");
+add("Remote keys seen", "none yet", "keys");
+add("Pointer seen", "no", "ptr");
+add("Browser", navigator.userAgent, "ua");
+if (navigator.requestMediaKeySystemAccess) {
+  try {
+    navigator.requestMediaKeySystemAccess("com.widevine.alpha", [{ initDataTypes: ["cenc"], videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }] }])
+      .then(function () { set("drm", "Widevine available"); }, function () { set("drm", "Widevine not available"); });
+  } catch (e) { set("drm", "not available"); }
+} else { set("drm", "not available"); }
+document.onkeydown = function (e) {
+  e = e || window.event;
+  keys.push(e.keyCode); if (keys.length > 14) { keys.shift(); }
+  set("keys", keys.join(", "));
+};
+document.onmousemove = function () { set("ptr", "yes"); };
+document.getElementById("home").focus();
+</script>
+</body>
+</html>
