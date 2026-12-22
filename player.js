@@ -38,10 +38,12 @@ var Player = (function () {
     document.body.appendChild(s);
   }
 
-  /* One attempt. Calls end(true) once the picture moves, or end(false, reason). */
-  function attempt(box, item, way, end) {
+  /* One attempt. Calls end(true) once the picture moves, or end(false, reason).
+     small makes it a silent preview at the lowest quality. */
+  function attempt(box, item, way, end, small) {
     var v = document.createElement("video"), hls = null, over = false, dead = false, from = -1, began = new Date().getTime(), heard = 0, timer;
     v.setAttribute("preload", "auto");
+    if (small) { v.muted = true; v.setAttribute("muted", ""); v.volume = 0; }
     box.innerHTML = ""; box.appendChild(v);
 
     function finish(ok, why) {
@@ -89,10 +91,11 @@ var Player = (function () {
         if (dead) { return; }
         if (!ok) { finish(false, "player did not load"); return; }
         if (!window.Hls.isSupported()) { finish(false, "not supported"); return; }
-        hls = new window.Hls({ enableWorker: way === "hls", startLevel: 0, maxBufferLength: 20, maxMaxBufferLength: 40, backBufferLength: 10 });
+        hls = new window.Hls({ enableWorker: way === "hls", startLevel: 0, maxBufferLength: small ? 6 : 20, maxMaxBufferLength: small ? 10 : 40, backBufferLength: 10 });
         hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
           var j, cap = -1;
           for (j = 0; j < hls.levels.length; j++) { if (hls.levels[j].height && hls.levels[j].height <= 720) { cap = j; } }
+          if (small) { cap = 0; }
           if (cap >= 0) { hls.autoLevelCapping = cap; }
           start();
         });

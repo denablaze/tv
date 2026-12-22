@@ -2,7 +2,7 @@
 
 A full-screen channel browser and player for an old TV browser, moved with the remote's arrows, OK and number keys.
 
-- `services.js` holds the channels, films and websites. Raise `TV_VERSION` after any change.
+- `services.js` is the channel database: channels, films and websites, with their logos. Raise `TV_VERSION` after any change.
 - `index.html` and `app.js` are the screens. When they or `player.js` change, set `PAGE_VERSION` in `app.js` and the `?v=` numbers in `index.html` to the same number as `TV_VERSION`.
 - `player.js` plays films and live channels, and tries several ways to play a live channel.
 - `hls.min.js` is [hls.js](https://github.com/video-dev/hls.js) 1.7.5, licensed under `hls.LICENSE.txt`.

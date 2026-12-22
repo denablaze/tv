@@ -1,10 +1,12 @@
 /* The screens: channel menu, player and playback test. Channels live in services.js. */
-var PAGE_VERSION = 4; /* keep equal to TV_VERSION in services.js */
+var PAGE_VERSION = 5; /* keep equal to TV_VERSION in services.js */
 var PER_PAGE = 12;
+var PREVIEW_AFTER = 1500, PREVIEW_FOR = 30000; /* milliseconds */
 
 var screenName = "", focus = null, list = 0, page = 0, shown = 0;
 var all = [], playing = null, session = null, video = null, hideAt = 0, failedNow = false, savedAt = 0;
 var testRun = 0, testAttempt = null, keysSeen = [], typed = "", typedAt = 0;
+var preview = null, previewBox = null, restAt = 0, previewed = null;
 
 function el(id) { return document.getElementById(id); }
 function two(n) { return n < 10 ? "0" + n : "" + n; }
@@ -33,6 +35,7 @@ function pressOk() { if (focus && focus.onclick) { okAt = now(); okNow = true; t
 /* ---- Focus: arrows move it, a pointer sets it ---- */
 function mark(e) {
   if (focus) { focus.className = focus.className.replace(/ ?\bon\b/, ""); }
+  if (e !== focus) { stopPreview(); restAt = now(); previewed = null; }
   focus = e;
   if (e) { e.className = e.className + (e.className ? " on" : "on"); }
 }
@@ -85,6 +88,7 @@ function screen(name) {
   var n = ["menu", "play", "test"], i;
   for (i = 0; i < n.length; i++) { el(n[i]).style.display = n[i] === name ? "block" : "none"; }
   screenName = name;
+  stopPreview();
 }
 function enter(name) {
   if (screenName === "menu") { try { history.pushState({ tv: name }, ""); } catch (e) {} }
@@ -121,18 +125,20 @@ function drawMenu() {
 function drawList() {
   var L = TV_LISTS[list], pages = Math.ceil(L.items.length / PER_PAGE), box = el("grid"), side = el("lists").getElementsByTagName("a"), i;
   for (i = 0; i < side.length; i++) { side[i].className = i === list ? "here" : ""; }
-  box.innerHTML = "";
+  stopPreview(); box.innerHTML = "";
   text("title", L.title);
   el("pager").style.display = pages > 1 ? "block" : "none";
   text("count", "Page " + (page + 1) + " of " + pages);
-  text("foot", (L.note ? L.note + " " : "Press OK to play. ") + "Version " + TV_VERSION);
+  text("foot", (L.note ? L.note + " " : "Rest on a channel to preview it. Press OK to play. ") + "Version " + TV_VERSION);
   for (i = page * PER_PAGE; i < Math.min(L.items.length, (page + 1) * PER_PAGE); i++) {
-    (function (item) {
+    (function (item, place) {
       var a = add(box, "a", "tile");
-      if (!item.url) { add(a, "span", "num", String(item.number)); }
-      add(a, "span", "name", item.name); add(a, "span", "note", item.note);
+      a.style.left = (place % 4) * 18.2 + "rem"; a.style.top = Math.floor(place / 4) * 13.8 + "rem";
+      a.tvItem = item;
+      picture(a, item);
+      add(a, "span", "name", (item.live ? item.number + "  " : "") + item.name); add(a, "span", "note", item.note);
       button(a, function () { if (item.url) { location.href = item.url; } else { playItem(item); } });
-    })(L.items[i]);
+    })(L.items[i], i - page * PER_PAGE);
   }
 }
 function turn(n, col) {
@@ -143,6 +149,41 @@ function turn(n, col) {
   mark(t[n > 0 ? 0 : Math.min(t.length - 1, col || 0)]);
   return true;
 }
+
+/* A logo if there is one that loads, otherwise the name in large letters. */
+function picture(tile, item) {
+  var box = add(tile, "span", "pic" + (item.dark ? " dark" : "")), img;
+  function word() { box.className = "pic"; box.innerHTML = ""; add(box, "span", "word", item.name); }
+  if (!item.logo) { word(); return; }
+  img = document.createElement("img");
+  if (item.film) { img.className = "still"; }
+  img.alt = ""; img.onerror = word; img.src = item.logo;
+  box.appendChild(img);
+}
+
+/* ---- Preview: rest on a channel and it plays, silent, inside its own tile ----
+   Only one at a time, at the lowest quality, and it stops by itself to save data. */
+function previewsOn() { return Player.read("tv-previews") !== "0"; }
+function stopPreview() {
+  if (preview) { preview.stop(); preview = null; }
+  if (previewBox) { if (previewBox.parentNode) { previewBox.parentNode.removeChild(previewBox); } previewBox = null; }
+}
+function startPreview() {
+  var item = focus.tvItem, way = Player.read("tv-way"), mine, box;
+  previewed = focus;
+  box = previewBox = document.createElement("span");
+  box.className = "pre"; box.style.visibility = "hidden";
+  focus.insertBefore(box, focus.childNodes[1]);
+  mine = preview = Player.attempt(box, item, way && Player.label[way] ? way : "hls", function (ok) {
+    if (preview !== mine) { return; }
+    if (ok) { box.style.visibility = "visible"; restAt = now(); } else { stopPreview(); }
+  }, true);
+}
+function checkPreview() {
+  if (preview) { if (previewBox.style.visibility === "visible" && now() - restAt > PREVIEW_FOR) { stopPreview(); } return; }
+  if (screenName === "menu" && previewsOn() && focus && focus !== previewed && focus.tvItem && focus.tvItem.live && now() - restAt > PREVIEW_AFTER) { startPreview(); }
+}
+function previewLabel() { text("goprev", "Previews: " + (previewsOn() ? "on" : "off")); }
 
 /* ---- Player ---- */
 function closePlayer() { if (session) { session.stop(); session = null; } video = null; }
@@ -259,6 +300,7 @@ document.onfullscreenchange = document.onwebkitfullscreenchange = function () { 
 
 button(el("gofull"), function () { });
 el("gofull").onclick = function () { if (fromKey()) { return false; } var f = isFull(); mark(el("gofull")); Player.store("tv-window", f ? "1" : "0"); setFull(!f); return false; };
+button(el("goprev"), function () { Player.store("tv-previews", previewsOn() ? "0" : "1"); previewLabel(); });
 button(el("gotest"), function () { enter("test"); runTest(); });
 button(el("prev"), function () { turn(-1); });
 button(el("next"), function () { turn(1); });
@@ -304,5 +346,5 @@ function load() {
   document.body.appendChild(s);
 }
 
-fit(); fullLabel(); tick(); setInterval(tick, 1000);
+fit(); fullLabel(); previewLabel(); tick(); setInterval(tick, 1000); setInterval(checkPreview, 300);
 load(); setInterval(load, 15 * 60 * 1000);
